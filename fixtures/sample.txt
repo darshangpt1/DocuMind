@@ -1,0 +1,1 @@
+The experimental reactor requires a 42 minute warmup. A zirconium valve regulates the inlet. Procedure RX-880 requires checking pressure gauges and valve seals before introducing feed.

@@ -1,0 +1,44 @@
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://documind:documind@postgres:5432/documind
+    REDIS_URL: redis://redis:6379
+  volumes:
+    - ./reports:/app/reports
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment: {POSTGRES_USER: documind, POSTGRES_PASSWORD: documind, POSTGRES_DB: documind}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD-SHELL, 'pg_isready -U documind -d documind'], interval: 2s, timeout: 3s, retries: 30}
+  redis:
+    image: redis:7.4-alpine
+    command: [redis-server, --appendonly, 'yes', --maxmemory-policy, noeviction]
+    volumes: [redisdata:/data]
+    healthcheck: {test: [CMD, redis-cli, ping], interval: 2s, timeout: 3s, retries: 30}
+  api:
+    <<: *app
+    command: [sh, -c, 'npm run migrate && npm start']
+    healthcheck: {test: [CMD, node, -e, "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"], interval: 3s, timeout: 5s, retries: 30}
+  worker:
+    <<: *app
+    command: [sh, -c, 'npm run migrate && npm run worker']
+  frontend:
+    build: {context: ., dockerfile: frontend.Dockerfile}
+    ports: ['127.0.0.1:8081:80']
+    depends_on:
+      api: {condition: service_healthy}
+  k6:
+    image: grafana/k6:0.57.0
+    profiles: [tools]
+    volumes: ['./scripts:/scripts:ro','./reports:/reports']
+    environment: {API_URL: 'http://api:3000'}
+    user: '0:0'
+    command: [run, /scripts/load.k6.js]
+volumes:
+  pgdata:
+  redisdata:

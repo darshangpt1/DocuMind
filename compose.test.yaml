@@ -1,0 +1,18 @@
+services:
+  api:
+    environment: &testenv
+      AI_PROVIDER: mock
+      GEMINI_API_KEY: ''
+      JWT_SECRET: isolated-test-secret-not-for-production
+      ALLOW_TEST_DB: 'yes'
+      NODE_ENV: test
+      WORKER_CONCURRENCY: '2'
+      CHUNK_SIZE: '1000'
+      CHUNK_OVERLAP: '150'
+      CACHE_TTL: '300'
+      EMBED_BATCH: '8'
+      BENCH_DOCS: ${BENCH_DOCS:-50}
+      BENCH_REPS: ${BENCH_REPS:-30}
+      BENCH_CONCURRENCY: ${BENCH_CONCURRENCY:-10}
+  worker:
+    environment: *testenv

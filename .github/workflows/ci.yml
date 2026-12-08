@@ -1,0 +1,22 @@
+name: Validation
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: cp .env.example .env
+      - run: node --test tests/offline.test.js
+      - run: docker compose -p documind-validation -f compose.yaml -f compose.test.yaml up -d --wait postgres redis
+      - run: docker compose -p documind-validation -f compose.yaml -f compose.test.yaml build api
+      - run: docker compose -p documind-validation -f compose.yaml -f compose.test.yaml run --rm -T api npm run migrate
+      - run: docker compose -p documind-validation -f compose.yaml -f compose.test.yaml run --rm -T api npm run lint
+      - run: docker compose -p documind-validation -f compose.yaml -f compose.test.yaml run --rm -T api npm test
+      - run: docker compose -p documind-validation -f compose.yaml -f compose.test.yaml run --rm -T api npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: validation-reports, path: reports/}
+      - if: always()
+        run: docker compose -p documind-validation -f compose.yaml -f compose.test.yaml down -v

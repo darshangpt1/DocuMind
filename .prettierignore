@@ -1,0 +1,6 @@
+node_modules/
+frontend/dist/
+reports*/
+package-lock.json
+.env
+.env.*

@@ -1,0 +1,171 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f6f8;
+  color: #172a39;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 32px 24px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #d8e1e7;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+}
+h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  margin: 3px 0;
+}
+h1 span {
+  color: #19786e;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 750;
+  color: #19786e;
+}
+h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+h3 {
+  margin-bottom: 8px;
+}
+p {
+  margin: 7px 0 14px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 1.8fr);
+  gap: 20px;
+}
+section {
+  background: white;
+  border: 1px solid #dce4e9;
+  border-radius: 14px;
+  padding: 24px;
+  min-width: 0;
+}
+.login {
+  max-width: 460px;
+  margin: 60px auto;
+}
+label {
+  display: block;
+  margin: 8px 0;
+  font-weight: 600;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  border: 1px solid #b9c8d2;
+  border-radius: 7px;
+  padding: 9px;
+  background: white;
+  max-width: 100%;
+}
+input:not([type='checkbox']),
+textarea {
+  width: 100%;
+}
+textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+button {
+  border: 0;
+  border-radius: 7px;
+  background: #19786e;
+  color: #fff;
+  padding: 9px 14px;
+  font: 600 14px system-ui;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.secondary {
+  background: #e7efef;
+  color: #22534f;
+}
+.danger {
+  background: #fce8e8;
+  color: #952f2f;
+}
+.actions,
+.settings {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.settings input[type='number'] {
+  width: 65px;
+}
+.settings label {
+  font-size: 13px;
+}
+.doc {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+article {
+  border: 1px solid #dce4e9;
+  border-radius: 9px;
+  padding: 12px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+small {
+  display: block;
+  color: #576a77;
+  margin-top: 4px;
+}
+.muted,
+.provider {
+  color: #576a77;
+  font-size: 13px;
+}
+.provider {
+  margin-bottom: 12px;
+}
+.error {
+  color: #9e2d2d;
+  background: #fff0f0;
+  padding: 9px;
+  border-radius: 6px;
+}
+.metrics {
+  background: #ecf5f3;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.answer {
+  white-space: pre-wrap;
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  main {
+    padding: 16px;
+  }
+}

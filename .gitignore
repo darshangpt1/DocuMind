@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+/reports*/
+*.zip
+*.log
+*.pdf
+/uploads/
+/docs/RESUME.md
+/docs/INTERVIEW.md
+.vscode/
+.DS_Store
