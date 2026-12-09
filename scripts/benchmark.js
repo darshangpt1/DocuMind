@@ -33,7 +33,8 @@ async function keywordDiagnostics(args) {
 }
 const count = Number(process.env.BENCH_DOCS ?? 50),
   reps = Number(process.env.BENCH_REPS ?? 30),
-  concurrency = Number(process.env.BENCH_CONCURRENCY ?? 10);
+  concurrency = Number(process.env.BENCH_CONCURRENCY ?? 10),
+topK = Number(process.env.BENCH_TOP_K ?? 10);
 let acct;
 const results = [];
 const timings = [];
@@ -45,20 +46,24 @@ const ensure = () => {
     cfg.provider !== 'mock' ||
     !Number.isInteger(count) ||
     count < 1 ||
-    count > 500 ||
+    count > 10000 ||
     !Number.isInteger(reps) ||
     reps < 5 ||
     reps > 1000 ||
     !Number.isInteger(concurrency) ||
     concurrency < 1 ||
-    concurrency > 50
+    concurrency > 50 ||
+    !Number.isInteger(topK) ||
+    topK < 1 ||
+    topK > 20
   )
     throw Error(
-      'Use isolated mock stack, 1–500 documents, 5–1000 repetitions, 1–50 concurrent requests'
+      'Use isolated mock stack, 1–10000 documents, 5–1000 repetitions, 1–50 concurrent requests'
     );
 };
 async function measure(label, body, { parallel = 1, warm = false, ask = false } = {}) {
   const path = ask ? '/ask' : '/search';
+  body = { ...body, topK };
   const samples = [],
     errors = [];
   const query = (i) => `reactor valve code ITEM-${i % count}`;
@@ -158,7 +163,7 @@ try {
     [u.id]
   );
   if (db.documents !== count || db.chunks !== actual.n) throw Error('Database corpus mismatch');
-  const args = [u.id, model, null, vectorLiteral(mockEmbedding('reactor valve code ITEM-0')), 5];
+  const args = [u.id, model, null, vectorLiteral(mockEmbedding('reactor valve code ITEM-0')), topK];
   for (const [name, exact] of [
     ['exact', true],
     ['indexed', false],
@@ -173,9 +178,19 @@ try {
     30,
   ]);
   const usedHnsw = JSON.stringify(plans.indexed).includes('chunks_hnsw');
+
+const exactUsesHnsw = JSON.stringify(plans.exact).includes('chunks_hnsw');
+
+if (!usedHnsw) {
+  throw new Error('HNSW index was not used in the indexed query plan');
+}
+
+if (exactUsesHnsw) {
+  throw new Error('Exact search unexpectedly used the HNSW index');
+}
   const overlap = [];
   for (let i = 0; i < Math.min(count, 30); i++) {
-    const a = [u.id, model, null, vectorLiteral(mockEmbedding(`reactor valve code ITEM-${i}`)), 5];
+    const a = [u.id, model, null, vectorLiteral(mockEmbedding(`reactor valve code ITEM-${i}`)), topK];
     const exact = await vectorSearch(a, true, 80);
     const approx = await vectorSearch(a, false, 80);
     const set = new Set(exact.map((x) => x.id));
@@ -191,21 +206,29 @@ try {
   await measure('hybrid-concurrent', { method: 'hybrid', cache: false }, { parallel: concurrency });
   await measure('mock-answer-cache-disabled', { method: 'hybrid', cache: false }, { ask: true });
   await measure('mock-answer-warm', { method: 'hybrid', cache: true }, { warm: true, ask: true });
-  const baseline = results[0].httpMs.p95;
-  const compare = (a, b) => {
-    const x = results.find((r) => r.label === a)?.httpMs.p95,
-      y = results.find((r) => r.label === b)?.httpMs.p95;
-    return {
-      baseline: a,
-      comparison: b,
-      p95ChangePct: x && y !== undefined ? (100 * (y - x)) / x : null,
-    };
+const compare = (a, b, metric = 'httpMs') => {
+  const x = results.find((r) => r.label === a)?.[metric]?.p95;
+  const y = results.find((r) => r.label === b)?.[metric]?.p95;
+
+  const valid =
+    Number.isFinite(x) && Number.isFinite(y) && x > 0;
+
+  return {
+    baseline: a,
+    comparison: b,
+    metric,
+    baselineP95Ms: x ?? null,
+    comparisonP95Ms: y ?? null,
+    p95ChangePct: valid ? (100 * (y - x)) / x : null,
+    p95ReductionPct: valid ? (100 * (x - y)) / x : null,
   };
+};
   const comparisons = [
-    compare('semantic-exact', 'semantic-indexed-candidate'),
-    compare('mock-answer-cache-disabled', 'mock-answer-warm'),
-    compare('hybrid', 'hybrid-concurrent'),
-  ];
+  compare('semantic-exact', 'semantic-indexed-candidate', 'databaseMs'),
+  compare('semantic-exact', 'semantic-indexed-candidate', 'httpMs'),
+  compare('mock-answer-cache-disabled', 'mock-answer-warm'),
+  compare('hybrid', 'hybrid-concurrent'),
+];
   const settings = (
     await pool.query(
       "SELECT name,setting,unit FROM pg_settings WHERE name IN ('shared_buffers','work_mem','effective_cache_size','max_connections')"
@@ -224,6 +247,7 @@ try {
     documents: db.documents,
     chunks: db.chunks,
     dimensions: 768,
+    topK,
     repetitions: reps,
     concurrency,
     dbSettings: settings,
@@ -238,6 +262,7 @@ try {
       samples: ingestion,
     },
     hnswPlanConfirmed: usedHnsw,
+exactSearchWithoutHnsw: !exactUsesHnsw,
     approximateOverlapWithExact: stats(overlap),
     plans,
     keywordPlans,

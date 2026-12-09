@@ -59,20 +59,33 @@ try {
         databaseMs: r.timing.retrievalMs,
       });
     }
-    const rows = records.filter((r) => r.split === 'holdout');
-    const mean = (k) => rows.reduce((a, b) => a + b.metrics[k], 0) / rows.length;
-    output.push({
-      method,
-      exact,
-      holdout: {
-        n: rows.length,
-        recallAt5: mean('recall'),
-        precisionAt5: mean('precision'),
-        hitRateAt5: mean('hitRate'),
-        mrr: mean('mrr'),
-        httpMs: stats(rows.map((r) => r.httpMs)),
-        databaseMs: stats(rows.map((r) => r.databaseMs)),
-      },
+    const summarize = (rows) => {
+  const mean = (k) =>
+    rows.reduce((a, b) => a + b.metrics[k], 0) / rows.length;
+
+  return {
+    n: rows.length,
+    recallAt5: mean('recall'),
+    precisionAt5: mean('precision'),
+    hitRateAt5: mean('hitRate'),
+    mrr: mean('mrr'),
+    httpMs: stats(rows.map((r) => r.httpMs)),
+    databaseMs: stats(rows.map((r) => r.databaseMs)),
+  };
+};
+
+output.push({
+  method,
+  exact,
+  allLabeled: summarize(
+    records.filter((r) => r.split !== 'unsupported')
+  ),
+  development: summarize(
+    records.filter((r) => r.split === 'development')
+  ),
+  holdout: summarize(
+    records.filter((r) => r.split === 'holdout')
+  ),
       unsupported: records
         .filter((r) => r.split === 'unsupported')
         .map((r) => ({ query: r.query, returned: r.ids.length })),
@@ -85,7 +98,19 @@ try {
     embeddingModel: cfg.embedding,
     corpus: 'self-authored controlled fixtures; labels not independently reviewed',
     questions: questions.length,
-    documents: corpus.length,
+labeledQuestions: questions.filter(
+  (q) => q.split !== 'unsupported'
+).length,
+developmentQuestions: questions.filter(
+  (q) => q.split === 'development'
+).length,
+holdoutQuestions: questions.filter(
+  (q) => q.split === 'holdout'
+).length,
+unsupportedQuestions: questions.filter(
+  (q) => q.split === 'unsupported'
+).length,
+documents: corpus.length,
     methods: output,
     comparisons: output.map((r) => ({
       method: r.method,
