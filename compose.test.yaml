@@ -13,6 +13,7 @@ services:
       EMBED_BATCH: '8'
       BENCH_DOCS: ${BENCH_DOCS:-50}
       BENCH_REPS: ${BENCH_REPS:-30}
+      BENCH_CONCURRENCY: ${BENCH_CONCURRENCY:-10}
       BENCH_TOP_K: ${BENCH_TOP_K:-10}
   worker:
     environment: *testenv
